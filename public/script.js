@@ -90,19 +90,34 @@ class PaymentApp {
         `;
     }
     
-    showError(result) {
-        this.resultDiv.className = 'result-container error';
-        this.resultDiv.innerHTML = `
-            <div class="result-content">
-                <h3>❌ Payment Failed</h3>
-                <p><strong>Error:</strong> ${result.error}</p>
-                <p>${result.details || ''}</p>
-                <p style="margin-top: 15px; font-size: 14px; color: #666;">
-                    Please check your internet connection and try again. If the problem persists, contact support.
-                </p>
+    // In your script.js, update the showError function:
+showError(result) {
+    this.resultDiv.className = 'result-container error';
+    
+    let solutionText = '';
+    if (result.details && result.details.includes('Ethiopia')) {
+        solutionText = `
+            <div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin-top: 15px;">
+                <h4>💡 Solution:</h4>
+                <p>Telebirr API only works from Ethiopian IP addresses. To fix this:</p>
+                <ul style="text-align: left; margin: 10px 0;">
+                    <li>Deploy this app on an Ethiopian VPS server</li>
+                    <li>Use an Ethiopian VPN when testing</li>
+                    <li>Run the server locally with Ethiopian internet connection</li>
+                </ul>
             </div>
         `;
     }
+
+    this.resultDiv.innerHTML = `
+        <div class="result-content">
+            <h3>❌ Payment Failed</h3>
+            <p><strong>Error:</strong> ${result.error}</p>
+            <p><strong>Details:</strong> ${result.details || 'No additional details'}</p>
+            ${solutionText}
+        </div>
+    `;
+}
 }
 
 // Utility function to copy to clipboard
