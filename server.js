@@ -7,20 +7,20 @@ const https = require('https');
 const path = require('path');
 
 const app = express();
-const PORT = 5000;
+const PORT = process.env.PORT || 5000; // Render sets PORT automatically
 
 // Middleware
 app.use(express.json());
 app.use(cors());
-app.use(express.static('public')); // Serve static files
+app.use(express.static('public'));
 
-// Credentials
+// ✅ Hardcoded credentials (no .env needed)
 const appId = "c4182ef8-9249-458a-985e-06d191f4d505";
 const appSecret = "fad0f06383c6297f545876694b974599";
 const merchantCode = "101011";
 const publicKey = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzSVfsyn6ZGzL0aMhl3DS5i2BS0LP73eNERLOoHet6eQtQYkya9zC3asz0COPUheHshC7//kktgM7CqIJXpOgh07zTidb6R0/8vHaVYsZ1zMXuoeMiK1V99ClitJkkwNyWlif3pWgk03Ys0x8JgKAqcGmbQcQQTFgmJVhxAZiiqG6ryWxZ7+Wn3QeZeQXFxIkl2N59lIkKa5o+9pcHUq4jV+NGly9HQPDJBPIqtWRdNy5Ki9uowx1/K2s/Gerpk9NPEADKlbd8vGBbep5dYOeAWb1+x9RhjbSYN6qlNyhyhCnckx12fYKhCLo+X0jtJGoNeFl8haHr0wo7P343ertPwIDAQAB';
 
-// Utility functions
+// Utility functions (keep the same as before)
 function jsonSort(jsonObj) {
     let arr = [];
     for (var key in jsonObj) {
@@ -68,21 +68,24 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// Payment endpoint
+// ✅ Updated endpoints for deployment
 app.post("/telebirr/", async (req, res) => {
     try {
         const { subject, totalAmount, receiveName } = req.body;
         const nonce = Math.floor(Date.now()/1000);
         const outTradeNo = "ORDER" + Date.now();
 
+        // ✅ Use Render URL for webhooks
+        const baseUrl = process.env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}`;
+        
         // Create signature
         let signObj = {
             "appId": appId,
             "nonce": nonce,
-            "notifyUrl": "http://localhost:5000/webhook",
+            "notifyUrl": `${baseUrl}/webhook`, // Dynamic URL
             "outTradeNo": outTradeNo,
             "receiveName": receiveName,
-            "returnUrl": "http://localhost:5000/success",
+            "returnUrl": `${baseUrl}/success`, // Dynamic URL
             "shortCode": merchantCode,
             "subject": subject,
             "timeoutExpress": "30",
@@ -147,9 +150,17 @@ app.post('/webhook', (req, res) => {
 });
 
 app.get('/success', (req, res) => {
-    res.send('<h1>✅ Payment Successful!</h1><a href="/">Back</a>');
+    res.send(`
+        <div style="text-align: center; padding: 50px; font-family: Arial;">
+            <h1 style="color: green;">✅ Payment Successful!</h1>
+            <p>Thank you for your payment.</p>
+            <a href="/" style="color: blue;">Make Another Payment</a>
+        </div>
+    `);
 });
 
 app.listen(PORT, () => {
-    console.log(`🚀 Server running on http://localhost:${PORT}`);
+    console.log(`🚀 Server running on port ${PORT}`);
+    console.log(`🔑 Using App ID: ${appId}`);
+    console.log(`🏪 Merchant Code: ${merchantCode}`);
 });
